@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KICD CBC / CBA Academic Resource Generator (2025–2040)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            kenyaGreen: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            },
+            kenyaGold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Official KICD Table & Document Styling */
+    .kicd-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .kicd-table th,
+    .kicd-table td {
+      border: 1px solid #334155;
+      padding: 6px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    .kicd-table th {
+      background-color: #064e3b;
+      color: #ffffff;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
+    .kicd-table tr:nth-child(even) td {
+      background-color: #f8fafc;
+    }
+    .kicd-table td[contenteditable="true"]:focus {
+      outline: 2px solid #059669;
+      background-color: #ecfdf5 !important;
+    }
+
+    .lesson-plan-grid td,
+    .lesson-plan-grid th {
+      border: 1px solid #334155;
+      padding: 8px 10px;
+      vertical-align: top;
+      font-size: 0.86rem;
+    }
+    .lesson-plan-label {
+      background-color: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    [contenteditable="true"]:hover {
+      background-color: rgba(16, 185, 129, 0.06);
+      cursor: text;
+    }
+    [contenteditable="true"]:focus {
+      outline: 2px solid #059669;
+      background-color: #ffffff;
+      border-radius: 4px;
+    }
+
+    /* Print Styles for Clean A4 Export */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .kicd-table th {
+        background-color: #e2e8f0 !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .kicd-table tr {
+        break-inside: avoid;
+      }
+      .lesson-plan-label {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page {
+        margin: 12mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 no-print">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+      <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+      <span id="toastMsg">Saved successfully!</span>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation / Message Modal (Replaces alert/confirm) -->
+  <div id="customModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      </div>
+      <p id="modalBody" class="text-sm text-slate-600 mb-6 leading-relaxed">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="modalCancelBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="modalConfirmBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Projects Drawer Modal -->
+  <div id="savedModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-folder-open text-emerald-700 mr-2"></i>Saved KICD Academic Portfolios</h3>
+          <p class="text-xs text-slate-500">Save snapshots of your schemes, lesson plans, and notes locally up to 2040.</p>
+        </div>
+        <button onclick="toggleSavedModal(false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="my-4 flex gap-2">
+        <input id="snapshotNameInput" type="text" placeholder="e.g., Grade 7 Integrated Science - Term 2 2027" class="flex-1 px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none" />
+        <button onclick="saveNamedSnapshot()" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl transition flex items-center gap-2 shrink-0">
+          <i class="fa-solid fa-floppy-disk"></i> Save Current
+        </button>
+      </div>
+
+      <div id="savedListContainer" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-slate-900 text-white shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+            <i class="fa-solid fa-graduation-cap text-2xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-md">KICD CBC / CBA Standard</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-700/80 text-emerald-100 rounded-md border border-emerald-500/40">2025 – 2040 Edition</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-1">Kenya CBA Curriculum Resource Suite</h1>
+            <p class="text-xs sm:text-sm text-emerald-100/80">Automated Schemes of Work, CBA Lesson Plans & Classroom Lesson Notes</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="autoSaveIndicator" class="text-xs text-emerald-200 bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-700/50 flex items-center gap-1.5">
+            <i class="fa-solid fa-cloud-check text-emerald-400"></i> Auto-saved
+          </span>
+          <button onclick="toggleSavedModal(true)" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold rounded-xl border border-white/15 transition flex items-center gap-2">
+            <i class="fa-solid fa-folder-open text-amber-300"></i> Portfolios
+          </button>
+          <button onclick="confirmResetAll()" class="px-3.5 py-2 bg-rose-600/80 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold rounded-xl transition flex items-center gap-2">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Section 1: Global School & Teacher Metadata Panel -->
+    <section class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-school"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Administrative & Curriculum Metadata</h2>
+            <p class="text-xs text-slate-500">Shared automatically across your Scheme of Work, Lesson Plan, and Lesson Notes</p>
+          </div>
+        </div>
+        <div class="text-xs font-medium text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+          Academic Calendar Range: <strong>2025 – 2040</strong>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">School / Institution Name</label>
+          <input id="metaSchool" type="text" placeholder="e.g., Ivoleni Primary" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Teacher's Full Name</label>
+          <input id="metaTeacher" type="text" placeholder="e.g., Teacher Dan" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">TSC Number</label>
+          <input id="metaTsc" type="text" placeholder="e.g., 713086" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Grade / Education Level</label>
+          <select id="metaGrade" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+            <optgroup label="Early Years Education (EYE)">
+              <option value="Pre-Primary 1 (PP1)">Pre-Primary 1 (PP1)</option>
+              <option value="Pre-Primary 2 (PP2)">Pre-Primary 2 (PP2)</option>
+              <option value="Grade 1">Grade 1</option>
+              <option value="Grade 2">Grade 2</option>
+              <option value="Grade 3">Grade 3</option>
+            </optgroup>
+            <optgroup label="Middle School - Upper Primary">
+              <option value="Grade 4">Grade 4</option>
+              <option value="Grade 5">Grade 5</option>
+              <option value="Grade 6">Grade 6</option>
+            </optgroup>
+            <optgroup label="Middle School - Junior School (JSS)">
+              <option value="Grade 7" selected>Grade 7 (Junior School)</option>
+              <option value="Grade 8">Grade 8 (Junior School)</option>
+              <option value="Grade 9">Grade 9 (Junior School)</option>
+            </optgroup>
+            <optgroup label="Senior School (Grades 10-12)">
+              <option value="Grade 10">Grade 10 (Senior School)</option>
+              <option value="Grade 11">Grade 11 (Senior School)</option>
+              <option value="Grade 12">Grade 12 (Senior School)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Learning Area / Subject</label>
+          <input id="metaSubject" type="text" list="cbcSubjects" placeholder="e.g., Integrated Science" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          <datalist id="cbcSubjects">
+            <option value="Mathematics">
+            <option value="English Language">
+            <option value="Kiswahili / KSL">
+            <option value="Integrated Science">
+            <option value="Agriculture and Nutrition">
+            <option value="Social Studies">
+            <option value="Pre-Technical Studies">
+            <option value="Creative Arts and Sports">
+            <option value="Christian Religious Education (CRE)">
+            <option value="Islamic Religious Education (IRE)">
+            <option value="Environmental Activities">
+            <option value="Science and Technology">
+          </datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Term</label>
+          <select id="metaTerm" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+            <option value="Term 1" selected>Term 1</option>
+            <option value="Term 2">Term 2</option>
+            <option value="Term 3">Term 3</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Year (2025–2040)</label>
+          <select id="metaYear" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none bg-white font-semibold text-emerald-900">
+            <!-- Dynamically populated from 2025 to 2040 -->
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Lessons / Wk</label>
+            <input id="metaLessonsPerWeek" type="number" min="1" max="15" value="5" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Week</label>
+            <input id="metaStartWeek" type="number" min="1" max="14" value="1" class="meta-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white p-1.5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-1.5 no-print" role="tablist">
+      <button id="tabBtn-scheme" onclick="switchTab('scheme')" class="tab-btn active flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-bold transition bg-emerald-800 text-white shadow-sm">
+        <i class="fa-solid fa-table-list"></i>
+        <span>1. Scheme of Work (CBA)</span>
+      </button>
+      <button id="tabBtn-lesson" onclick="switchTab('lesson')" class="tab-btn flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+        <i class="fa-solid fa-chalkboard-user"></i>
+        <span>2. CBA Lesson Plan</span>
+      </button>
+      <button id="tabBtn-notes" onclick="switchTab('notes')" class="tab-btn flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+        <i class="fa-solid fa-book-open-reader"></i>
+        <span>3. Detailed Lesson Notes</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: SCHEME OF WORK GENERATOR                                       -->
+    <!-- ===================================================================== -->
+    <div id="tabContent-scheme" class="tab-panel space-y-6">
+
+      <!-- Strand & Sub-Strand Input Builder -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Feed Strands & Sub-Strands</h3>
+            <p class="text-xs text-slate-500">Enter your KICD curriculum Strands, Sub-Strands, and number of lessons per sub-strand to auto-build the full CBA Scheme of Work.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadSampleStrands('science')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+              <i class="fa-solid fa-flask mr-1"></i> Sample: Integrated Science
+            </button>
+            <button onclick="loadSampleStrands('math')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+              <i class="fa-solid fa-calculator mr-1"></i> Sample: Mathematics
+            </button>
+            <button onclick="toggleBulkPaste()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">
+              <i class="fa-solid fa-paste mr-1"></i> Bulk Paste List
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Paste Collapsible Box -->
+        <div id="bulkPasteBox" class="hidden mb-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Paste Strands & Sub-strands (Format: <code class="bg-white px-1.5 py-0.5 rounded border">Strand | Sub-strand | Lessons</code> per line)</label>
+          <textarea id="bulkPasteText" rows="4" placeholder="Mixtures, Elements and Compounds | Separation of Homogeneous Mixtures | 3&#10;Mixtures, Elements and Compounds | Acids, Bases and Indicators | 4&#10;Living Things and Their Environment | Human Excretory System | 3" class="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
+          <div class="flex justify-end gap-2 mt-2">
+            <button onclick="toggleBulkPaste()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">Cancel</button>
+            <button onclick="parseBulkPaste()" class="px-4 py-1.5 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">Import Rows</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Input Rows -->
+        <div class="space-y-2.5" id="strandInputRows">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="addStrandInputRow()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Add Another Sub-Strand
+          </button>
+
+          <button onclick="generateSchemeOfWork()" class="px-6 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-emerald-700 to-emerald-800 hover:from-emerald-800 hover:to-emerald-900 rounded-xl shadow-md hover:shadow-lg transition flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Generate KICD CBA Scheme of Work
+          </button>
+        </div>
+      </div>
+
+      <!-- Generated Scheme of Work Output -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 print-container">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200 no-print">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span>Generated KICD CBA Scheme of Work</span>
+              <span id="schemeCountBadge" class="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-full">0 Lessons</span>
+            </h3>
+            <p class="text-xs text-slate-500">Click any cell to edit inline. Use the quick actions on any row to instantly create its Lesson Plan or Lesson Notes.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="addBlankSchemeRow()" class="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Add Row
+            </button>
+            <button onclick="exportSchemeCSV()" class="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv text-emerald-700"></i> Export CSV
+            </button>
+            <button onclick="exportToWord('schemeExportArea', 'KICD_CBA_Scheme_of_Work')" class="px-3.5 py-2 text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white rounded-xl transition flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-file-word"></i> Download Word (.doc)
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2 text-xs font-semibold bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl transition flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-print"></i> Print / PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Printable Document Wrapper -->
+        <div id="schemeExportArea">
+          <!-- Official Header Banner -->
+          <div class="text-center mb-4 border-b-2 border-slate-800 pb-3">
+            <h2 id="docSchemeSchool" class="text-lg font-extrabold uppercase tracking-wide text-slate-900">IVOLENI PRIMARY</h2>
+            <p id="docSchemeTitle" class="text-sm font-bold uppercase text-emerald-900 mt-0.5">GRADE 7 INTEGRATED SCIENCE — KICD CBA SCHEME OF WORK</p>
+            <div class="flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs font-semibold text-slate-700 mt-2">
+              <span>TERM: <strong id="docSchemeTerm">TERM 1</strong></span>
+              <span>YEAR: <strong id="docSchemeYear">2026</strong></span>
+              <span>TEACHER: <strong id="docSchemeTeacher">TEACHER DAN</strong></span>
+              <span>TSC NO: <strong id="docSchemeTsc">713086</strong></span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="kicd-table" id="schemeTable">
+              <thead>
+                <tr>
+                  <th class="w-10 text-center">WK</th>
+                  <th class="w-10 text-center">LSN</th>
+                  <th class="w-32">STRAND</th>
+                  <th class="w-36">SUB-STRAND</th>
+                  <th class="w-56">SPECIFIC LEARNING OUTCOMES</th>
+                  <th class="w-44">KEY INQUIRY QUESTION(S)</th>
+                  <th class="w-56">LEARNING EXPERIENCES</th>
+                  <th class="w-40">LEARNING RESOURCES</th>
+                  <th class="w-36">ASSESSMENT METHODS</th>
+                  <th class="w-28">REFLECTION</th>
+                  <th class="w-28 text-center no-print">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="schemeTableBody">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: CBA LESSON PLAN GENERATOR                                      -->
+    <!-- ===================================================================== -->
+    <div id="tabContent-lesson" class="tab-panel hidden space-y-6">
+
+      <!-- Quick Generator Control Bar -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 no-print">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Time / Duration <span id="lpDurationBadge" class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded">40 Mins</span></label>
+            <input id="lpInputTime" type="text" value="8:20 AM - 9:00 AM (40 Mins)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Roll: Boys</label>
+            <input id="lpInputBoys" type="number" min="0" value="22" oninput="updateRollTotal()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Roll: Girls</label>
+            <input id="lpInputGirls" type="number" min="0" value="24" oninput="updateRollTotal()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Official KICD CBA Lesson Plan Template -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 print-container">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 no-print">
+          <span class="text-xs font-semibold text-slate-500"><i class="fa-solid fa-pen-to-square text-emerald-700 mr-1"></i> All fields inside the template below are directly editable before printing or downloading.</span>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="sendLessonPlanToNotes()" class="px-3.5 py-2 text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-book-open"></i> Generate Notes for This Lesson
+            </button>
+            <button onclick="exportToWord('lessonPlanExportArea', 'KICD_CBA_Lesson_Plan')" class="px-3.5 py-2 text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-word"></i> Download Word (.doc)
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2 text-xs font-semibold bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i> Print / PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="lessonPlanExportArea" class="max-w-4xl mx-auto">
+          <div class="text-center mb-4">
+            <h2 class="text-lg font-extrabold uppercase tracking-wide text-slate-900">COMPETENCY BASED CURRICULUM (CBC) — LESSON PLAN</h2>
+            <p class="text-xs font-semibold text-slate-600 uppercase mt-0.5">KICD Standard Assessment & Facilitation Format</p>
+          </div>
+
+          <!-- Administrative Grid -->
+          <table class="w-full border-collapse lesson-plan-grid mb-4">
+            <tr>
+              <td class="lesson-plan-label w-1/6">SCHOOL</td>
+              <td id="lpCellSchool" contenteditable="true" class="w-2/6 font-semibold">Ivoleni Primary</td>
+              <td class="lesson-plan-label w-1/6">LEVEL / GRADE</td>
+              <td id="lpCellGrade" contenteditable="true" class="w-2/6 font-semibold">Grade 7</td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">LEARNING AREA</td>
+              <td id="lpCellSubject" contenteditable="true" class="font-semibold">Integrated Science</td>
+              <td class="lesson-plan-label">DATE</td>
+              <td id="lpCellDate" contenteditable="true">2026-05-12</td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">TERM & YEAR</td>
+              <td id="lpCellTermYear" contenteditable="true">Term 1, 2026</td>
+              <td class="lesson-plan-label">TIME / DURATION</td>
+              <td id="lpCellTime" contenteditable="true">8:20 AM - 9:00 AM (Duration: 40 Minutes)</td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">TEACHER / TSC</td>
+              <td id="lpCellTeacher" contenteditable="true">Teacher Dan (713086)</td>
+              <td class="lesson-plan-label">ROLL</td>
+              <td id="lpCellRoll" contenteditable="true">Boys: 22 | Girls: 24 | Total: 46</td>
+            </tr>
+          </table>
+
+          <!-- Core Curriculum Components -->
+          <table class="w-full border-collapse lesson-plan-grid mb-4">
+            <tr>
+              <td class="lesson-plan-label w-1/4">STRAND</td>
+              <td id="lpCellStrand" contenteditable="true" class="font-semibold text-emerald-950">Mixtures, Elements and Compounds</td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">SUB-STRAND</td>
+              <td id="lpCellSubStrand" contenteditable="true" class="font-semibold text-emerald-950">Separation of Mixtures</td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">SPECIFIC LEARNING OUTCOMES</td>
+              <td id="lpCellOutcomes" contenteditable="true" class="leading-relaxed">
+                By the end of the lesson, the learner should be able to:<br>
+                a) <strong>Knowledge:</strong> Identify and explain methods used to separate heterogeneous and homogeneous mixtures.<br>
+                b) <strong>Skill:</strong> Demonstrate simple filtration and decantation using locally available apparatus.<br>
+                c) <strong>Attitude/Value:</strong> Appreciate the application of mixture separation techniques in daily life (such as clean water purification).
+              </td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">KEY INQUIRY QUESTION(S)</td>
+              <td id="lpCellInquiry" contenteditable="true">
+                1. How can we separate useful substances from unwanted impurities in our daily lives?<br>
+                2. Why do different mixtures require different separation techniques?
+              </td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">CORE COMPETENCIES TO BE DEVELOPED</td>
+              <td id="lpCellCompetencies" contenteditable="true">
+                • <strong>Communication and Collaboration:</strong> Working harmoniously in group discussions and reporting findings.<br>
+                • <strong>Critical Thinking and Problem Solving:</strong> Selecting appropriate separation methods for given mixtures.<br>
+                • <strong>Digital Literacy:</strong> Observing digital simulations on separation of mixtures.
+              </td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">VALUES</td>
+              <td id="lpCellValues" contenteditable="true">
+                • <strong>Responsibility:</strong> Handling laboratory apparatus and shared materials with care.<br>
+                • <strong>Unity & Respect:</strong> Valuing peers' contributions during group activities.
+              </td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">PERTINENT & CONTEMPORARY ISSUES (PCIs)</td>
+              <td id="lpCellPcis" contenteditable="true">
+                • <strong>Environmental Conservation & Health Education:</strong> Safe water treatment and proper disposal of waste materials after experiments.
+              </td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">LINK TO OTHER LEARNING AREAS</td>
+              <td id="lpCellLinks" contenteditable="true">
+                • <strong>Agriculture and Nutrition:</strong> Winnowing grains and filtering clean water for domestic use.<br>
+                • <strong>Pre-Technical Studies:</strong> Workshop material sorting and safety.
+              </td>
+            </tr>
+            <tr>
+              <td class="lesson-plan-label">SUGGESTED LEARNING RESOURCES</td>
+              <td id="lpCellResources" contenteditable="true">
+                KICD Grade 7 Integrated Science Curriculum Design, Approved Learner's Book, Teacher's Guide, Digital device/projector, beakers, filter paper/clean cloth, funnel, sand, water, and salt.
+              </td>
+            </tr>
+          </table>
+
+          <!-- Organization of Learning / Lesson Development -->
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 mb-2 mt-4">ORGANIZATION OF LEARNING (LESSON DEVELOPMENT)</h4>
+          <table class="w-full border-collapse lesson-plan-grid mb-4">
+            <thead>
+              <tr>
+                <th class="bg-emerald-900 text-white text-left w-1/4">STAGE & TIME</th>
+                <th class="bg-emerald-900 text-white text-left">FACILITATION & LEARNER ACTIVITIES (CBA APPROACH)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="lesson-plan-label">
+                  <strong>1. INTRODUCTION</strong><br>
+                  <span id="lpStageIntroTime" class="text-xs font-semibold text-emerald-800">(5 Minutes)</span>
+                </td>
+                <td id="lpCellIntro" contenteditable="true" class="leading-relaxed">
+                  • The teacher greets learners and reviews the previous lesson on types of mixtures through oral questions.<br>
+                  • The teacher presents a beaker containing muddy water and asks learners the Key Inquiry Question: <em>"How can we obtain clean water from this mixture?"</em><br>
+                  • Learners brainstorm responses, linking prior home experiences to the day's sub-strand.
+                </td>
+              </tr>
+              <tr>
+                <td class="lesson-plan-label">
+                  <strong>2. LESSON DEVELOPMENT</strong><br>
+                  <span id="lpStageBodyTime" class="text-xs font-semibold text-emerald-800">(30 Minutes)</span>
+                </td>
+                <td id="lpCellBody" contenteditable="true" class="leading-relaxed">
+                  <strong>Step 1: Exploration & Demonstration (10 Mins)</strong><br>
+                  • In small mixed-ability groups, learners observe charts/digital clips and teacher demonstration on setting up a filtration apparatus.<br><br>
+                  <strong>Step 2: Guided Practical / Group Activity (12 Mins)</strong><br>
+                  • Learners carry out hands-on separation of a sand-and-water mixture using decantation and filtration, recording observations (residue and filtrate) in their notebooks.<br><br>
+                  <strong>Step 3: Application & Group Reporting (8 Mins)</strong><br>
+                  • Group secretaries present their findings to the class. The teacher clarifies misconceptions and guides learners to relate filtration to domestic water purification.
+                </td>
+              </tr>
+              <tr>
+                <td class="lesson-plan-label">
+                  <strong>3. CONCLUSION</strong><br>
+                  <span id="lpStageConclusionTime" class="text-xs font-semibold text-emerald-800">(5 Minutes)</span>
+                </td>
+                <td id="lpCellConclusion" contenteditable="true" class="leading-relaxed">
+                  • Learners summarize the key steps of decantation and filtration.<br>
+                  • The teacher administers 3 quick oral assessment questions to verify achievement of specific learning outcomes.<br>
+                  • <strong>Extended Activity:</strong> Learners investigate and list two separation methods used at home with the guidance of parents/guardians.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Reflection Section -->
+          <table class="w-full border-collapse lesson-plan-grid">
+            <tr>
+              <td class="lesson-plan-label w-1/4">REFLECTION ON THE LESSON<br><span class="text-[11px] font-normal text-slate-500">(Self-evaluation by Teacher)</span></td>
+              <td id="lpCellReflection" contenteditable="true" class="h-20 text-slate-600">
+                [To be completed after lesson delivery: Comment on learner engagement, attainment of outcomes, challenges encountered, and remedial action for learners needing support.]
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: DETAILED LESSON NOTES GENERATOR                                -->
+    <!-- ===================================================================== -->
+    <div id="tabContent-notes" class="tab-panel hidden space-y-6">
+
+      <!-- Notes Generator Bar -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 no-print">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Classroom Lesson Notes Generator</h3>
+            <p class="text-xs text-slate-500">Generate structured, learner-friendly CBC notes with key terms, core concepts, worked examples, and CBA revision questions.</p>
+          </div>
+          <button onclick="generateLessonNotesFromInputs()" class="px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-sm transition flex items-center gap-2 self-start">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Generate Detailed Lesson Notes
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Strand</label>
+            <input id="notesInputStrand" type="text" placeholder="e.g., Mixtures, Elements and Compounds" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sub-Strand / Topic</label>
+            <input id="notesInputSubStrand" type="text" placeholder="e.g., Separation of Mixtures" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Specific Focus / Key Concepts (Optional)</label>
+            <input id="notesInputFocus" type="text" placeholder="e.g., Filtration, Decantation, Evaporation" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Lesson Notes Document Container -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 print-container">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 no-print">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-semibold text-slate-500"><i class="fa-solid fa-pen-to-square text-emerald-700 mr-1"></i> Click any text to edit notes directly.</span>
+            <button onclick="toggleMarkingScheme()" id="toggleAnswersBtn" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition">
+              <i class="fa-solid fa-eye mr-1"></i> Show/Hide Marking Scheme
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportToWord('lessonNotesExportArea', 'KICD_CBC_Lesson_Notes')" class="px-3.5 py-2 text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-word"></i> Download Word (.doc)
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2 text-xs font-semibold bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i> Print / Handout PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="lessonNotesExportArea" class="max-w-4xl mx-auto space-y-5 text-slate-800">
+          <!-- Notes Header -->
+          <div class="border-b-2 border-emerald-800 pb-3">
+            <div class="flex flex-wrap justify-between items-center text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1">
+              <span id="notesHeaderMeta">GRADE 7 • INTEGRATED SCIENCE • TERM 1, 2026 • 40 MINS LESSON</span>
+              <span id="notesHeaderSchool">IVOLENI PRIMARY</span>
+            </div>
+            <h2 id="notesTitle" contenteditable="true" class="text-xl sm:text-2xl font-extrabold text-slate-900">STRAND: MIXTURES, ELEMENTS AND COMPOUNDS</h2>
+            <h3 id="notesSubtitle" contenteditable="true" class="text-base font-bold text-emerald-800 mt-0.5">Sub-Strand: Separation of Mixtures</h3>
+          </div>
+
+          <!-- Learning Outcomes Summary Box -->
+          <div class="bg-emerald-50/70 border-l-4 border-emerald-700 p-4 rounded-r-xl">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1">Lesson Objectives (What You Will Learn)</h4>
+            <div id="notesObjectives" contenteditable="true" class="text-sm leading-relaxed">
+              By the end of this topic, the learner should be able to:<br>
+              1. Define key terms associated with separation of mixtures.<br>
+              2. Explain and demonstrate practical techniques used to separate different types of mixtures.<br>
+              3. Apply separation methods to solve everyday problems at home and in the community.
+            </div>
+          </div>
+
+          <!-- Key Vocabulary -->
+          <div>
+            <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1.5 mb-2.5">1. Key Vocabulary & Definitions</h4>
+            <div id="notesVocabulary" contenteditable="true" class="text-sm space-y-1.5 leading-relaxed">
+              <p>• <strong>Mixture:</strong> A physical combination of two or more substances that are not chemically combined and can be separated by physical means.</p>
+              <p>• <strong>Filtrate:</strong> The clear liquid that passes through a filter paper or porous barrier during filtration.</p>
+              <p>• <strong>Residue:</strong> The insoluble solid particles trapped on the filter paper after filtration.</p>
+              <p>• <strong>Decantation:</strong> Carefully pouring off a clear liquid from a container without disturbing the settled solid sediment at the bottom.</p>
+            </div>
+          </div>
+
+          <!-- Core Concepts -->
+          <div>
+            <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1.5 mb-2.5">2. Core Notes & Explanations</h4>
+            <div id="notesCoreContent" contenteditable="true" class="text-sm space-y-3 leading-relaxed">
+              <p><strong>A. Why Do We Separate Mixtures?</strong><br>
+              In nature and daily life, most substances exist as mixtures. Separation enables us to obtain pure substances (such as clean drinking water, table salt, or cooking oil) and remove harmful impurities.</p>
+
+              <p><strong>B. Common Methods of Separating Solid-Liquid Mixtures:</strong></p>
+              <ul class="list-disc pl-5 space-y-1.5">
+                <li><strong>Decantation:</strong> Used when heavy insoluble solid particles settle at the bottom of a liquid (e.g., sand in water). The liquid is gently poured out into another clean container.</li>
+                <li><strong>Filtration:</strong> Used to separate fine insoluble solid particles from a liquid using a filter funnel and filter paper (or a clean porous cloth). The solid remains as the <em>residue</em> while the liquid collects as the <em>filtrate</em>.</li>
+                <li><strong>Evaporation:</strong> Used to recover a soluble solid (solute) from a solution by heating the liquid until it turns into vapour, leaving solid crystals behind (e.g., obtaining salt from salty water).</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Practical Illustration / Worked Example -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 mb-2">3. Practical Activity / Real-Life Application</h4>
+            <div id="notesPractical" contenteditable="true" class="text-sm space-y-2 leading-relaxed">
+              <p><strong>Real-Life Example (Home Water Purification):</strong><br>
+              When river or rainwater contains soil particles, households allow the water to stand undisturbed (sedimentation), pour off the top layer (decantation), pass it through a clean white cloth or ceramic filter (filtration), and finally boil it to kill microorganisms.</p>
+              <p class="text-xs text-slate-500 italic mt-2">[Teacher Chalkboard Diagram Prompt: Sketch a labelled setup showing a beaker, funnel, folded filter paper, residue, and conical flask collecting the filtrate.]</p>
+            </div>
+          </div>
+
+          <!-- CBA Assessment / Revision Questions -->
+          <div>
+            <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1.5 mb-2.5">4. Competency-Based Assessment (Learner Exercise)</h4>
+            <div id="notesQuestions" contenteditable="true" class="text-sm space-y-2 leading-relaxed">
+              <p>1. State <strong>two</strong> differences between a residue and a filtrate. <em>(2 marks)</em></p>
+              <p>2. A Grade 7 learner accidentally spilled table salt into a container of clean sand. Describe step-by-step how the learner can recover both pure salt and clean sand. <em>(4 marks)</em></p>
+              <p>3. Explain why filtration cannot be used to separate dissolved sugar from water. <em>(2 marks)</em></p>
+            </div>
+
+            <!-- Marking Scheme (Toggleable) -->
+            <div id="notesMarkingScheme" class="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm">
+              <p class="font-bold text-amber-900 text-xs uppercase tracking-wider mb-1">Teacher's Marking Scheme / Suggested Answers</p>
+              <div id="notesAnswersContent" contenteditable="true" class="space-y-1 text-slate-800 text-xs leading-relaxed">
+                <p><strong>1.</strong> Residue is the insoluble solid trapped on the filter paper, whereas filtrate is the clear liquid that passes through the filter paper.</p>
+                <p><strong>2.</strong> Step 1: Add water to the mixture and stir so the salt dissolves while sand remains insoluble. Step 2: Filter the mixture to obtain sand as the residue (dry it). Step 3: Heat the salt solution (filtrate) to evaporate water and obtain solid salt crystals.</p>
+                <p><strong>3.</strong> Dissolved sugar particles are tiny enough to pass through the pores of the filter paper together with water molecules.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print mt-10">
+    <p><strong>Kenya KICD Competency-Based Curriculum (CBC / CBA) Educational Resource Generator</strong> • Valid for Academic Planning <strong>2025 – 2040</strong></p>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (JAVASCRIPT)                                          -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'kicd_cba_suite_v2';
+    const PORTFOLIOS_KEY = 'kicd_cba_portfolios_v1';
+
+    let appState = {
+      meta: {
+        school: 'Ivoleni Primary',
+        teacher: 'Teacher Dan',
+        tsc: '713086',
+        grade: 'Grade 7',
+        subject: 'Integrated Science',
+        term: 'Term 1',
+        year: new Date().getFullYear() >= 2025 && new Date().getFullYear() <= 2040 ? String(new Date().getFullYear()) : '2026',
+        lessonsPerWeek: 5,
+        startWeek: 1
+      },
+      strandInputs: [
+        { strand: 'Mixtures, Elements and Compounds', subStrand: 'Separation of Mixtures', lessons: 3 },
+        { strand: 'Mixtures, Elements and Compounds', subStrand: 'Acids, Bases and Indicators', lessons: 3 },
+        { strand: 'Living Things and Their Environment', subStrand: 'Human Excretory System', lessons: 2 }
+      ],
+      schemeRows: []
+    };
+
+    // Official KICD Lesson Duration & Stage Breakdown Calculator by Grade/Level
+    function getKicdDurationConfig(grade) {
+      const g = String(grade || '').trim();
+      // Pre-Primary (PP1, PP2) and Lower Primary (Grade 1, Grade 2, Grade 3): 30 Minutes
+      if (
+        g.includes('Pre-Primary 1') ||
+        g.includes('Pre-Primary 2') ||
+        g === 'Grade 1' ||
+        g === 'Grade 2' ||
+        g === 'Grade 3'
+      ) {
+        return {
+          totalMinutes: 30,
+          levelLabel: 'Pre-Primary / Lower Primary',
+          defaultSlot: '8:20 AM - 8:50 AM',
+          introMins: 5,
+          bodyMins: 20,
+          conclusionMins: 5,
+          step1Mins: 7,
+          step2Mins: 8,
+          step3Mins: 5
+        };
+      }
+
+      // Upper Primary (Grade 4, Grade 5, Grade 6): 35 Minutes
+      if (g === 'Grade 4' || g === 'Grade 5' || g === 'Grade 6') {
+        return {
+          totalMinutes: 35,
+          levelLabel: 'Upper Primary',
+          defaultSlot: '8:20 AM - 8:55 AM',
+          introMins: 5,
+          bodyMins: 25,
+          conclusionMins: 5,
+          step1Mins: 8,
+          step2Mins: 10,
+          step3Mins: 7
+        };
+      }
+
+      // Junior School (Grade 7, 8, 9) and Senior School (Grade 10, 11, 12): 40 Minutes
+      return {
+        totalMinutes: 40,
+        levelLabel: g.includes('10') || g.includes('11') || g.includes('12') ? 'Senior School' : 'Junior School',
+        defaultSlot: '8:20 AM - 9:00 AM',
+        introMins: 5,
+        bodyMins: 30,
+        conclusionMins: 5,
+        step1Mins: 10,
+        step2Mins: 12,
+        step3Mins: 8
+      };
+    }
+
+    // Apply official KICD duration to Lesson Plan inputs, stage headers, and step breakdowns
+    function applyKicdDurationToLessonPlan(forceUpdateInput = true) {
+      const dur = getKicdDurationConfig(appState.meta.grade);
+      const timeInput = document.getElementById('lpInputTime');
+      const badgeEl = document.getElementById('lpDurationBadge');
+
+      if (badgeEl) {
+        badgeEl.textContent = `${dur.totalMinutes} Mins (${dur.levelLabel})`;
+      }
+
+      const formattedTimeValue = `${dur.defaultSlot} (${dur.totalMinutes} Mins)`;
+      if (forceUpdateInput && timeInput) {
+        timeInput.value = formattedTimeValue;
+      }
+
+      const activeSlot = (timeInput && timeInput.value.trim())
+        ? timeInput.value.replace(/\s*\(\d+\s*Mins?\)/i, '').trim()
+        : dur.defaultSlot;
+
+      const lpCellTime = document.getElementById('lpCellTime');
+      if (lpCellTime) {
+        lpCellTime.textContent = `${activeSlot} (Duration: ${dur.totalMinutes} Minutes)`;
+      }
+
+      const introTimeEl = document.getElementById('lpStageIntroTime');
+      const bodyTimeEl = document.getElementById('lpStageBodyTime');
+      const conclusionTimeEl = document.getElementById('lpStageConclusionTime');
+
+      if (introTimeEl) introTimeEl.textContent = `(${dur.introMins} Minutes)`;
+      if (bodyTimeEl) bodyTimeEl.textContent = `(${dur.bodyMins} Minutes)`;
+      if (conclusionTimeEl) conclusionTimeEl.textContent = `(${dur.conclusionMins} Minutes)`;
+
+      // Also update default step minute labels if present in the Lesson Development cell
+      const bodyCell = document.getElementById('lpCellBody');
+      if (bodyCell) {
+        bodyCell.innerHTML = bodyCell.innerHTML
+          .replace(/Step 1:([^(]+)\(\d+\s*Mins\)/i, `Step 1:$1(${dur.step1Mins} Mins)`)
+          .replace(/Step 2:([^(]+)\(\d+\s*Mins\)/i, `Step 2:$1(${dur.step2Mins} Mins)`)
+          .replace(/Step 3:([^(]+)\(\d+\s*Mins\)/i, `Step 3:$1(${dur.step3Mins} Mins)`);
+      }
+    }
+
+    // Initialize Application on Window Load
+    window.addEventListener('DOMContentLoaded', () => {
+      populateYearDropdown();
+      loadFromLocalStorage();
+      bindMetadataEvents();
+      renderStrandInputs();
+
+      // Set default date in Lesson Plan
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('lpInputDate').value = today;
+
+      if (appState.schemeRows.length === 0) {
+        generateSchemeOfWork(true);
+      } else {
+        renderSchemeTable();
+      }
+      syncMetadataToDocuments();
+      applyKicdDurationToLessonPlan(true);
+    });
+
+    // Populate Academic Year Dropdown dynamically from 2025 up to 2040
+    function populateYearDropdown() {
+      const yearSelect = document.getElementById('metaYear');
+      yearSelect.innerHTML = '';
+      for (let yr = 2025; yr <= 2040; yr++) {
+        const opt = document.createElement('option');
+        opt.value = String(yr);
+        opt.textContent = `${yr} Academic Year`;
+        yearSelect.appendChild(opt);
+      }
+    }
+
+    // Load saved state from localStorage
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.meta) {
+            appState = { ...appState, ...parsed };
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+
+      // Apply metadata to inputs
+      document.getElementById('metaSchool').value = appState.meta.school || '';
+      document.getElementById('metaTeacher').value = appState.meta.teacher || '';
+      document.getElementById('metaTsc').value = appState.meta.tsc || '';
+      document.getElementById('metaGrade').value = appState.meta.grade || 'Grade 7';
+      document.getElementById('metaSubject').value = appState.meta.subject || '';
+      document.getElementById('metaTerm').value = appState.meta.term || 'Term 1';
+      document.getElementById('metaYear').value = appState.meta.year || '2026';
+      document.getElementById('metaLessonsPerWeek').value = appState.meta.lessonsPerWeek || 5;
+      document.getElementById('metaStartWeek').value = appState.meta.startWeek || 1;
+    }
+
+    // Save current state to localStorage
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const indicator = document.getElementById('autoSaveIndicator');
+        if (indicator) {
+          indicator.innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-400"></i> Auto-saved';
+        }
+      } catch (e) {
+        console.warn('LocalStorage save failed:', e);
+      }
+    }
+
+    // Bind live input listeners for Metadata
+    function bindMetadataEvents() {
+      const map = {
+        metaSchool: 'school',
+        metaTeacher: 'teacher',
+        metaTsc: 'tsc',
+        metaGrade: 'grade',
+        metaSubject: 'subject',
+        metaTerm: 'term',
+        metaYear: 'year',
+        metaLessonsPerWeek: 'lessonsPerWeek',
+        metaStartWeek: 'startWeek'
+      };
+
+      Object.keys(map).forEach(id => {
+        const el = document.getElementById(id);
+        const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(eventName, () => {
+          appState.meta[map[id]] = el.value;
+          if (id === 'metaGrade') {
+            applyKicdDurationToLessonPlan(true);
+          }
+          syncMetadataToDocuments();
+          saveToLocalStorage();
+        });
+      });
+
+      const lpTimeInput = document.getElementById('lpInputTime');
+      if (lpTimeInput) {
+        lpTimeInput.addEventListener('input', () => {
+          applyKicdDurationToLessonPlan(false);
+        });
+      }
+    }
+
+    // Reflect metadata changes into Scheme, Lesson Plan, and Notes headers
+    function syncMetadataToDocuments() {
+      const m = appState.meta;
+      const dur = getKicdDurationConfig(m.grade);
+      const schoolUpper = (m.school || 'SCHOOL NAME').toUpperCase();
+      const gradeUpper = (m.grade || 'GRADE').toUpperCase();
+      const subjectUpper = (m.subject || 'LEARNING AREA').toUpperCase();
+      const termUpper = (m.term || 'TERM').toUpperCase();
+      const yearStr = m.year || '2026';
+
+      // Scheme headers
+      document.getElementById('docSchemeSchool').textContent = schoolUpper;
+      document.getElementById('docSchemeTitle').textContent = `${gradeUpper} ${subjectUpper} — KICD CBA SCHEME OF WORK`;
+      document.getElementById('docSchemeTerm').textContent = termUpper;
+      document.getElementById('docSchemeYear').textContent = yearStr;
+      document.getElementById('docSchemeTeacher').textContent = (m.teacher || 'TEACHER').toUpperCase();
+      document.getElementById('docSchemeTsc').textContent = (m.tsc || 'N/A').toUpperCase();
+
+      // Lesson Plan headers
+      document.getElementById('lpCellSchool').textContent = m.school || 'School Name';
+      document.getElementById('lpCellGrade').textContent = `${m.grade || 'Grade 7'} (${dur.totalMinutes} Mins/Lesson)`;
+      document.getElementById('lpCellSubject').textContent = m.subject || 'Learning Area';
+      document.getElementById('lpCellTermYear').textContent = `${m.term}, ${yearStr}`;
+      document.getElementById('lpCellTeacher').textContent = `${m.teacher || 'Teacher'} (${m.tsc || 'TSC'})`;
+
+      // Notes headers
+      document.getElementById('notesHeaderMeta').textContent = `${gradeUpper} • ${subjectUpper} • ${termUpper}, ${yearStr} • ${dur.totalMinutes} MINS LESSON`;
+      document.getElementById('notesHeaderSchool').textContent = schoolUpper;
+    }
+
+    // Switch Tabs
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-800', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+      });
+
+      document.getElementById(`tabContent-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+      activeBtn.classList.add('bg-emerald-800', 'text-white', 'shadow-sm');
+      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+    }
+
+    // =========================================================================
+    // MODULE 1: STRAND INPUTS & SCHEME OF WORK GENERATOR
+    // =========================================================================
+
+    function renderStrandInputs() {
+      const container = document.getElementById('strandInputRows');
+      container.innerHTML = '';
+
+      appState.strandInputs.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200';
+        row.innerHTML = `
+          <div class="md:col-span-5">
+            <label class="block md:hidden text-[11px] font-bold text-slate-600 mb-1">Strand</label>
+            <input type="text" value="${escapeHtml(item.strand)}" placeholder="Enter Strand (e.g., Numbers)"
+              oninput="updateStrandInput(${idx}, 'strand', this.value)"
+              class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div class="md:col-span-5">
+            <label class="block md:hidden text-[11px] font-bold text-slate-600 mb-1">Sub-Strand</label>
+            <input type="text" value="${escapeHtml(item.subStrand)}" placeholder="Enter Sub-Strand (e.g., Whole Numbers)"
+              oninput="updateStrandInput(${idx}, 'subStrand', this.value)"
+              class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div class="md:col-span-1">
+            <label class="block md:hidden text-[11px] font-bold text-slate-600 mb-1">Lessons</label>
+            <input type="number" min="1" max="20" value="${item.lessons || 2}" title="Number of lessons for this sub-strand"
+              oninput="updateStrandInput(${idx}, 'lessons', parseInt(this.value) || 1)"
+              class="w-full px-2.5 py-2 text-sm text-center font-semibold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div class="md:col-span-1 flex justify-end">
+            <button onclick="removeStrandInputRow(${idx})" title="Remove row" class="w-9 h-9 rounded-lg text-rose-600 hover:bg-rose-100 flex items-center justify-center transition">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateStrandInput(index, field, value) {
+      if (appState.strandInputs[index]) {
+        appState.strandInputs[index][field] = value;
+        saveToLocalStorage();
+      }
+    }
+
+    function addStrandInputRow() {
+      const lastStrand = appState.strandInputs.length > 0
+        ? appState.strandInputs[appState.strandInputs.length - 1].strand
+        : '';
+      appState.strandInputs.push({ strand: lastStrand, subStrand: '', lessons: 2 });
+      renderStrandInputs();
+      saveToLocalStorage();
+    }
+
+    function removeStrandInputRow(index) {
+      if (appState.strandInputs.length <= 1) {
+        showToast('At least one strand row is required.', 'warning');
+        return;
+      }
+      appState.strandInputs.splice(index, 1);
+      renderStrandInputs();
+      saveToLocalStorage();
+    }
+
+    function toggleBulkPaste() {
+      const box = document.getElementById('bulkPasteBox');
+      box.classList.toggle('hidden');
+    }
+
+    function parseBulkPaste() {
+      const text = document.getElementById('bulkPasteText').value.trim();
+      if (!text) {
+        showToast('Please paste at least one line first.', 'warning');
+        return;
+      }
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach(line => {
+        const parts = line.split('|').map(p => p.trim());
+        if (parts.length >= 2) {
+          parsed.push({
+            strand: parts[0],
+            subStrand: parts[1],
+            lessons: parseInt(parts[2]) || 2
+          });
+        }
+      });
+
+      if (parsed.length > 0) {
+        appState.strandInputs = parsed;
+        renderStrandInputs();
+        toggleBulkPaste();
+        saveToLocalStorage();
+        showToast(`Imported ${parsed.length} sub-strands successfully!`);
+      } else {
+        showToast('Use format: Strand | Sub-strand | Lessons', 'warning');
+      }
+    }
+
+    function loadSampleStrands(type) {
+      if (type === 'science') {
+        document.getElementById('metaSubject').value = 'Integrated Science';
+        appState.meta.subject = 'Integrated Science';
+        appState.strandInputs = [
+          { strand: 'Scientific Investigation', subStrand: 'Laboratory Safety and Apparatus', lessons: 3 },
+          { strand: 'Mixtures, Elements and Compounds', subStrand: 'Separation of Mixtures', lessons: 3 },
+          { strand: 'Mixtures, Elements and Compounds', subStrand: 'Acids, Bases and Indicators', lessons: 2 },
+          { strand: 'Living Things and Their Environment', subStrand: 'Human Excretory System', lessons: 2 }
+        ];
+      } else if (type === 'math') {
+        document.getElementById('metaSubject').value = 'Mathematics';
+        appState.meta.subject = 'Mathematics';
+        appState.strandInputs = [
+          { strand: 'Numbers', subStrand: 'Whole Numbers and Place Value', lessons: 3 },
+          { strand: 'Numbers', subStrand: 'Factors, Multiples and Divisibility Tests', lessons: 3 },
+          { strand: 'Algebra', subStrand: 'Algebraic Expressions', lessons: 2 },
+          { strand: 'Measurements', subStrand: 'Pythagorean Relationship', lessons: 2 }
+        ];
+      }
+      syncMetadataToDocuments();
+      renderStrandInputs();
+      generateSchemeOfWork();
+    }
+
+    // Intelligent KICD CBA Pedagogy Synthesizer
+    function synthesizeCbaRowContent(strand, subStrand, lessonNumInSub, totalLessonsInSub, grade, subject) {
+      const cleanSub = subStrand || 'the given concept';
+      const cleanStrand = strand || 'the strand';
+
+      // Progressively scaffold lesson focus across multi-lesson sub-strands
+      let focusPhase = 'exploration';
+      if (totalLessonsInSub > 1 && lessonNumInSub === totalLessonsInSub) {
+        focusPhase = 'application';
+      } else if (lessonNumInSub > 1) {
+        focusPhase = 'practice';
+      }
+
+      let outcomes = '';
+      let inquiry = '';
+      let experiences = '';
+      let assessment = '';
+
+      if (focusPhase === 'exploration') {
+        outcomes = `By the end of the lesson, the learner should be able to:\na) Identify and explain key concepts of ${cleanSub} under ${cleanStrand}.\nb) Observe and classify examples related to ${cleanSub} using charts or digital media.\nc) Appreciate the relevance of ${cleanSub} in day-to-day life.`;
+        inquiry = `1. What is the importance of ${cleanSub} in our daily lives?\n2. How can we identify key features of ${cleanSub}?`;
+        experiences = `The learner is guided to:\n• Brainstorm in pairs the meaning and examples of ${cleanSub}.\n• Use digital devices or approved textbooks to search and discuss information on ${cleanSub}.\n• Present group findings to peers for constructive feedback.`;
+        assessment = `• Oral questions\n• Observation schedule\n• Peer assessment`;
+      } else if (focusPhase === 'practice') {
+        outcomes = `By the end of the lesson, the learner should be able to:\na) Describe the principles and procedures involved in ${cleanSub}.\nb) Demonstrate practical skills and problem-solving tasks on ${cleanSub}.\nc) Display responsibility and teamwork while working in groups.`;
+        inquiry = `1. How do we carry out practical tasks involving ${cleanSub}?\n2. What safety or accuracy precautions are needed in ${cleanSub}?`;
+        experiences = `The learner is guided to:\n• Work in mixed-ability groups to perform guided hands-on activities/tasks on ${cleanSub}.\n• Record observations, measurements, or worked solutions in their portfolio.\n• Discuss challenges encountered and refine their group work.`;
+        assessment = `• Practical checklist\n• Portfolio review\n• Written exercise`;
+      } else {
+        outcomes = `By the end of the lesson, the learner should be able to:\na) Analyze real-life applications of ${cleanSub}.\nb) Solve competency-based tasks and problems related to ${cleanSub}.\nc) Value the role of ${cleanSub} in promoting sustainable community solutions.`;
+        inquiry = `1. How can knowledge of ${cleanSub} solve real-world challenges?\n2. What have we mastered about ${cleanSub}?`;
+        experiences = `The learner is guided to:\n• Apply concepts of ${cleanSub} to complete a mini-project or real-world case scenario.\n• Complete an individual CBA self-assessment task.\n• Share reflections on how ${cleanSub} connects to other learning areas.`;
+        assessment = `• Scoring rubric\n• Written test / Quiz\n• Self-reflection log`;
+      }
+
+      const resources = `• KICD ${grade} ${subject} Curriculum Design\n• Approved ${grade} Learner's Book & Teacher's Guide\n• Digital devices, charts & locally available realia`;
+
+      return {
+        outcomes,
+        inquiry,
+        experiences,
+        resources,
+        assessment
+      };
+    }
+
+    function generateSchemeOfWork(silent = false) {
+      const validInputs = appState.strandInputs.filter(i => i.strand.trim() || i.subStrand.trim());
+      if (validInputs.length === 0) {
+        if (!silent) showToast('Please enter at least one Strand and Sub-strand.', 'warning');
+        return;
+      }
+
+      const lessonsPerWeek = Math.max(1, parseInt(appState.meta.lessonsPerWeek) || 5);
+      let currentWeek = Math.max(1, parseInt(appState.meta.startWeek) || 1);
+      let currentLessonInWeek = 1;
+
+      const generatedRows = [];
+
+      validInputs.forEach(item => {
+        const count = Math.max(1, parseInt(item.lessons) || 1);
+        for (let i = 1; i <= count; i++) {
+          const content = synthesizeCbaRowContent(
+            item.strand.trim(),
+            item.subStrand.trim(),
+            i,
+            count,
+            appState.meta.grade,
+            appState.meta.subject
+          );
+
+          generatedRows.push({
+            week: currentWeek,
+            lesson: currentLessonInWeek,
+            strand: item.strand.trim(),
+            subStrand: item.subStrand.trim(),
+            outcomes: content.outcomes,
+            inquiry: content.inquiry,
+            experiences: content.experiences,
+            resources: content.resources,
+            assessment: content.assessment,
+            reflection: ''
+          });
+
+          currentLessonInWeek++;
+          if (currentLessonInWeek > lessonsPerWeek) {
+            currentLessonInWeek = 1;
+            currentWeek++;
+          }
+        }
+      });
+
+      appState.schemeRows = generatedRows;
+      renderSchemeTable();
+      saveToLocalStorage();
+      if (!silent) {
+        showToast(`Generated ${generatedRows.length}-lesson KICD CBA Scheme of Work!`);
+      }
+    }
+
+    function renderSchemeTable() {
+      const tbody = document.getElementById('schemeTableBody');
+      tbody.innerHTML = '';
+
+      document.getElementById('schemeCountBadge').textContent = `${appState.schemeRows.length} Lessons`;
+
+      appState.schemeRows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'week', this.innerText)" class="text-center font-bold">${escapeHtml(String(row.week))}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'lesson', this.innerText)" class="text-center font-semibold">${escapeHtml(String(row.lesson))}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'strand', this.innerText)" class="font-semibold text-emerald-950">${escapeHtml(row.strand)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'subStrand', this.innerText)" class="font-medium">${escapeHtml(row.subStrand)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'outcomes', this.innerText)" class="whitespace-pre-line">${escapeHtml(row.outcomes)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'inquiry', this.innerText)" class="whitespace-pre-line">${escapeHtml(row.inquiry)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'experiences', this.innerText)" class="whitespace-pre-line">${escapeHtml(row.experiences)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'resources', this.innerText)" class="whitespace-pre-line">${escapeHtml(row.resources)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'assessment', this.innerText)" class="whitespace-pre-line">${escapeHtml(row.assessment)}</td>
+          <td contenteditable="true" onblur="updateSchemeCell(${idx}, 'reflection', this.innerText)" class="whitespace-pre-line text-slate-600">${escapeHtml(row.reflection)}</td>
+          <td class="no-print text-center">
+            <div class="flex flex-col gap-1.5 items-center">
+              <button onclick="sendRowToLessonPlan(${idx})" title="Generate CBA Lesson Plan from this row" class="w-full px-2 py-1 text-[11px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition flex items-center justify-center gap-1">
+                <i class="fa-solid fa-chalkboard-user"></i> Plan
+              </button>
+              <button onclick="sendRowToNotes(${idx})" title="Create Lesson Notes from this row" class="w-full px-2 py-1 text-[11px] font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-md transition flex items-center justify-center gap-1">
+                <i class="fa-solid fa-book-open"></i> Notes
+              </button>
+              <button onclick="deleteSchemeRow(${idx})" title="Delete row" class="w-full px-2 py-0.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 rounded-md transition">
+                Delete
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSchemeCell(rowIndex, field, value) {
+      if (appState.schemeRows[rowIndex]) {
+        appState.schemeRows[rowIndex][field] = value.trim();
+        saveToLocalStorage();
+      }
+    }
+
+    function addBlankSchemeRow() {
+      const last = appState.schemeRows[appState.schemeRows.length - 1];
+      appState.schemeRows.push({
+        week: last ? last.week : 1,
+        lesson: last ? Number(last.lesson) + 1 : 1,
+        strand: last ? last.strand : 'New Strand',
+        subStrand: 'New Sub-Strand',
+        outcomes: 'By the end of the lesson, the learner should be able to:\na) ...\nb) ...\nc) ...',
+        inquiry: '1. How does this concept apply to daily life?',
+        experiences: 'The learner is guided to:\n• Discuss in groups...',
+        resources: 'KICD Curriculum Design, Learner\'s Book',
+        assessment: '• Oral questions\n• Observation',
+        reflection: ''
+      });
+      renderSchemeTable();
+      saveToLocalStorage();
+      showToast('Added blank lesson row.');
+    }
+
+    function deleteSchemeRow(idx) {
+      appState.schemeRows.splice(idx, 1);
+      renderSchemeTable();
+      saveToLocalStorage();
+      showToast('Row removed.');
+    }
+
+    // =========================================================================
+    // MODULE 2: CBA LESSON PLAN GENERATOR
+    // =========================================================================
+
+    function updateRollTotal() {
+      const boys = parseInt(document.getElementById('lpInputBoys').value) || 0;
+      const girls = parseInt(document.getElementById('lpInputGirls').value) || 0;
+      document.getElementById('lpCellRoll').textContent = `Boys: ${boys} | Girls: ${girls} | Total: ${boys + girls}`;
+    }
+
+    function sendRowToLessonPlan(rowIndex) {
+      const row = appState.schemeRows[rowIndex];
+      if (!row) return;
+
+      document.getElementById('lpInputStrand').value = row.strand;
+      document.getElementById('lpInputSubStrand').value = row.subStrand;
+
+      populateLessonPlan({
+        strand: row.strand,
+        subStrand: row.subStrand,
+        outcomes: row.outcomes,
+        inquiry: row.inquiry,
+        resources: row.resources,
+        experiences: row.experiences
+      });
+
+      switchTab('lesson');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Loaded Week ${row.week} Lesson ${row.lesson} into CBA Lesson Plan!`);
+    }
+
+    function generateLessonPlanFromInputs() {
+      const strand = document.getElementById('lpInputStrand').value.trim() || 'Core Curriculum Strand';
+      const subStrand = document.getElementById('lpInputSubStrand').value.trim() || 'Sub-Strand Topic';
+
+      const synthesized = synthesizeCbaRowContent(
+        strand,
+        subStrand,
+        1,
+        1,
+        appState.meta.grade,
+        appState.meta.subject
+      );
+
+      populateLessonPlan({
+        strand,
+        subStrand,
+        outcomes: synthesized.outcomes,
+        inquiry: synthesized.inquiry,
+        resources: synthesized.resources,
+        experiences: synthesized.experiences
+      });
+
+      showToast('CBA Lesson Plan generated!');
+    }
+
+    function populateLessonPlan(data) {
+      syncMetadataToDocuments();
+      updateRollTotal();
+      applyKicdDurationToLessonPlan(false);
+
+      const dur = getKicdDurationConfig(appState.meta.grade);
+      const dateVal = document.getElementById('lpInputDate').value || new Date().toISOString().split('T')[0];
+      const rawTimeInput = document.getElementById('lpInputTime').value.trim();
+      const cleanSlot = rawTimeInput
+        ? rawTimeInput.replace(/\s*\(\d+\s*Mins?\)/i, '').trim()
+        : dur.defaultSlot;
+
+      document.getElementById('lpCellDate').textContent = dateVal;
+      document.getElementById('lpCellTime').textContent = `${cleanSlot} (Duration: ${dur.totalMinutes} Minutes)`;
+      document.getElementById('lpStageIntroTime').textContent = `(${dur.introMins} Minutes)`;
+      document.getElementById('lpStageBodyTime').textContent = `(${dur.bodyMins} Minutes)`;
+      document.getElementById('lpStageConclusionTime').textContent = `(${dur.conclusionMins} Minutes)`;
+
+      document.getElementById('lpCellStrand').textContent = data.strand;
+      document.getElementById('lpCellSubStrand').textContent = data.subStrand;
+
+      document.getElementById('lpCellOutcomes').innerHTML = escapeHtml(data.outcomes).replace(/\n/g, '<br>');
+      document.getElementById('lpCellInquiry').innerHTML = escapeHtml(data.inquiry).replace(/\n/g, '<br>');
+      document.getElementById('lpCellResources').innerHTML = escapeHtml(data.resources).replace(/\n/g, '<br>');
+
+      document.getElementById('lpCellCompetencies').innerHTML = `
+        • <strong>Communication and Collaboration:</strong> Learners discuss ${escapeHtml(data.subStrand)} in mixed-ability groups and share findings.<br>
+        • <strong>Critical Thinking and Problem Solving:</strong> Learners analyze tasks and draw logical conclusions on ${escapeHtml(data.subStrand)}.<br>
+        • <strong>Digital Literacy:</strong> Learners interact with digital content/simulations related to ${escapeHtml(data.strand)}.
+      `;
+
+      document.getElementById('lpCellValues').innerHTML = `
+        • <strong>Respect & Unity:</strong> Appreciating diverse ideas from peers during group discussions.<br>
+        • <strong>Responsibility:</strong> Taking care of shared learning materials and completing assigned tasks on time.
+      `;
+
+      document.getElementById('lpCellPcis').innerHTML = `
+        • <strong>Life Skills & Citizenship:</strong> Effective decision-making, safety awareness, and environmental stewardship while exploring ${escapeHtml(data.subStrand)}.
+      `;
+
+      document.getElementById('lpCellLinks').innerHTML = `
+        • <strong>Languages (English/Kiswahili):</strong> Expressing ideas clearly during oral presentations and written summaries.<br>
+        • <strong>Social Studies & Pre-Technical Studies:</strong> Connecting ${escapeHtml(data.subStrand)} to community activities and practical applications.
+      `;
+
+      document.getElementById('lpCellIntro').innerHTML = `
+        • The teacher greets learners and links prior knowledge to <strong>${escapeHtml(data.subStrand)}</strong> through quick oral prompts.<br>
+        • The teacher poses the Key Inquiry Question(s) to stimulate curiosity and outlines the lesson outcomes.
+      `;
+
+      document.getElementById('lpCellBody').innerHTML = `
+        <strong>Step 1: Exploration & Guided Discovery (${dur.step1Mins} Mins)</strong><br>
+        • Using charts, realia, or digital devices, the teacher introduces core concepts of <strong>${escapeHtml(data.subStrand)}</strong>.<br><br>
+        <strong>Step 2: Group Activity & Learner Experiences (${dur.step2Mins} Mins)</strong><br>
+        • ${escapeHtml(data.experiences).replace(/\n/g, '<br>')}<br><br>
+        <strong>Step 3: Plenary Presentation & Feedback (${dur.step3Mins} Mins)</strong><br>
+        • Group representatives present their work. The teacher reinforces key takeaways and addresses learner misconceptions.
+      `;
+
+      document.getElementById('lpCellConclusion').innerHTML = `
+        • Learners highlight the main points learned about <strong>${escapeHtml(data.subStrand)}</strong>.<br>
+        • The teacher administers 3 oral/written check questions to assess achievement of the specific learning outcomes.<br>
+        • <strong>Extended Activity:</strong> Learners complete a short home/community observation task on ${escapeHtml(data.subStrand)}.
+      `;
+    }
+
+    function sendLessonPlanToNotes() {
+      const strand = document.getElementById('lpCellStrand').innerText.trim();
+      const subStrand = document.getElementById('lpCellSubStrand').innerText.trim();
+      document.getElementById('notesInputStrand').value = strand;
+      document.getElementById('notesInputSubStrand').value = subStrand;
+      generateLessonNotes(strand, subStrand, '');
+      switchTab('notes');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // MODULE 3: DETAILED LESSON NOTES GENERATOR
+    // =========================================================================
+
+    function sendRowToNotes(rowIndex) {
+      const row = appState.schemeRows[rowIndex];
+      if (!row) return;
+
+      document.getElementById('notesInputStrand').value = row.strand;
+      document.getElementById('notesInputSubStrand').value = row.subStrand;
+      generateLessonNotes(row.strand, row.subStrand, '');
+      switchTab('notes');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Generated classroom notes for "${row.subStrand}"!`);
+    }
+
+    function generateLessonNotesFromInputs() {
+      const strand = document.getElementById('notesInputStrand').value.trim() || 'Curriculum Strand';
+      const subStrand = document.getElementById('notesInputSubStrand').value.trim() || 'Sub-Strand Topic';
+      const focus = document.getElementById('notesInputFocus').value.trim();
+
+      generateLessonNotes(strand, subStrand, focus);
+      showToast('Detailed CBC Lesson Notes generated!');
+    }
+
+    function generateLessonNotes(strand, subStrand, focus) {
+      syncMetadataToDocuments();
+      const grade = appState.meta.grade || 'Grade 7';
+      const subject = appState.meta.subject || 'Integrated Science';
+      const focusText = focus ? ` (Focus: ${focus})` : '';
+
+      document.getElementById('notesTitle').textContent = `STRAND: ${strand.toUpperCase()}`;
+      document.getElementById('notesSubtitle').textContent = `Sub-Strand: ${subStrand}${focusText}`;
+
+      document.getElementById('notesObjectives').innerHTML = `
+        By the end of this sub-strand, the ${escapeHtml(grade)} learner should be able to:<br>
+        1. Define key concepts and terminology related to <strong>${escapeHtml(subStrand)}</strong>.<br>
+        2. Explain the core principles, steps, or characteristics of <strong>${escapeHtml(subStrand)}</strong>.<br>
+        3. Apply knowledge of <strong>${escapeHtml(subStrand)}</strong> in practical, everyday Kenyan contexts.
+      `;
+
+      document.getElementById('notesVocabulary').innerHTML = `
+        <p>• <strong>${escapeHtml(subStrand)}:</strong> The core area of study under <em>${escapeHtml(strand)}</em> focusing on how concepts operate and apply in real-world situations.</p>
+        <p>• <strong>Observation & Analysis:</strong> Systematic examination of facts, patterns, or practical outcomes related to ${escapeHtml(subStrand)}.</p>
+        <p>• <strong>Application:</strong> Using scientific, mathematical, or social principles from ${escapeHtml(subStrand)} to solve daily problems responsibly.</p>
+      `;
+
+      const focusBullets = focus
+        ? focus.split(',').map(f => `<li><strong>${escapeHtml(f.trim())}:</strong> Essential component of ${escapeHtml(subStrand)}. Learners should examine its definition, procedure/characteristics, and practical examples in ${escapeHtml(subject)}.</li>`).join('')
+        : `<li><strong>Fundamental Principles:</strong> Understanding the foundational rules and structures governing ${escapeHtml(subStrand)}.</li>
+           <li><strong>Step-by-Step Procedure / Classification:</strong> Identifying key categories, stages, or methods used when working with ${escapeHtml(subStrand)}.</li>
+           <li><strong>Safety, Ethics & Best Practices:</strong> Observing accuracy, collaboration, and environmental care during practical tasks.</li>`;
+
+      document.getElementById('notesCoreContent').innerHTML = `
+        <p><strong>A. Overview of ${escapeHtml(subStrand)}</strong><br>
+        In ${escapeHtml(grade)} ${escapeHtml(subject)}, studying <strong>${escapeHtml(subStrand)}</strong> equips learners with practical competencies needed to understand their environment, think critically, and solve everyday challenges.</p>
+
+        <p><strong>B. Key Concepts & Breakdown:</strong></p>
+        <ul class="list-disc pl-5 space-y-1.5">
+          ${focusBullets}
+        </ul>
+
+        <p><strong>C. Summary Takeaway:</strong><br>
+        Mastering <strong>${escapeHtml(subStrand)}</strong> requires active participation, careful observation, and connecting classroom theory to real-life experiences at home and in the community.</p>
+      `;
+
+      document.getElementById('notesPractical').innerHTML = `
+        <p><strong>Real-World Scenario & Group Activity:</strong><br>
+        In small groups, learners identify two everyday situations in their local community where <strong>${escapeHtml(subStrand)}</strong> is applied. Learners record their observations, discuss why the concept works, and share recommendations with the class.</p>
+        <p class="text-xs text-slate-500 italic mt-2">[Chalkboard / Notebook Illustration: Draw a neat, well-labelled diagram or concept map summarizing the main components of ${escapeHtml(subStrand)}.]</p>
+      `;
+
+      document.getElementById('notesQuestions').innerHTML = `
+        <p>1. Define the term <strong>${escapeHtml(subStrand)}</strong> in your own words. <em>(2 marks)</em></p>
+        <p>2. Explain <strong>three</strong> ways in which <strong>${escapeHtml(subStrand)}</strong> is useful in daily life or community development. <em>(3 marks)</em></p>
+        <p>3. Describe one safety precaution or best practice learners should observe when carrying out activities on <strong>${escapeHtml(subStrand)}</strong>. <em>(2 marks)</em></p>
+      `;
+
+      document.getElementById('notesAnswersContent').innerHTML = `
+        <p><strong>1.</strong> Award 2 marks for a clear, accurate definition aligned with the ${escapeHtml(grade)} ${escapeHtml(subject)} curriculum design.</p>
+        <p><strong>2.</strong> Award 1 mark each (up to 3 marks) for valid real-life applications (e.g., improving efficiency, solving community problems, conserving resources, or enhancing health/safety).</p>
+        <p><strong>3.</strong> Award 2 marks for any appropriate safety, accuracy, or environmental conservation measure relevant to the task.</p>
+      `;
+    }
+
+    function toggleMarkingScheme() {
+      const box = document.getElementById('notesMarkingScheme');
+      box.classList.toggle('hidden');
+    }
+
+    // =========================================================================
+    // EXPORT UTILITIES (MICROSOFT WORD .DOC & CSV)
+    // =========================================================================
+
+    function exportToWord(elementId, filenamePrefix) {
+      const sourceEl = document.getElementById(elementId);
+      if (!sourceEl) return;
+
+      // Clone node to strip .no-print elements (like Action buttons column)
+      const clone = sourceEl.cloneNode(true);
+      clone.querySelectorAll('.no-print').forEach(el => el.remove());
+
+      const htmlContent = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office'
+              xmlns:w='urn:schemas-microsoft-com:office:word'
+              xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+          <meta charset="utf-8">
+          <title>${filenamePrefix}</title>
+          <style>
+            body { font-family: Arial, sans-serif; font-size: 11pt; color: #000000; }
+            h2 { font-size: 14pt; margin-bottom: 4px; text-align: center; }
+            h3 { font-size: 12pt; margin-top: 2px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 12px; }
+            th, td { border: 1px solid #333333; padding: 6px; vertical-align: top; text-align: left; font-size: 9.5pt; }
+            th { background-color: #064e3b; color: #ffffff; font-weight: bold; }
+            .lesson-plan-label { background-color: #f1f5f9; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          ${clone.innerHTML}
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const year = appState.meta.year || '2026';
+      const subjectClean = (appState.meta.subject || 'Subject').replace(/[^a-z0-9]/gi, '_');
+
+      link.href = url;
+      link.download = `${filenamePrefix}_${subjectClean}_${year}.doc`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Word document (.doc) downloaded!');
+    }
+
+    function exportSchemeCSV() {
+      if (appState.schemeRows.length === 0) {
+        showToast('No scheme rows to export.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'WK', 'LSN', 'STRAND', 'SUB-STRAND',
+        'SPECIFIC LEARNING OUTCOMES', 'KEY INQUIRY QUESTION(S)',
+        'LEARNING EXPERIENCES', 'LEARNING RESOURCES',
+        'ASSESSMENT METHODS', 'REFLECTION'
+      ];
+
+      const csvLines = [headers.join(',')];
+      appState.schemeRows.forEach(r => {
+        const vals = [
+          r.week, r.lesson, r.strand, r.subStrand,
+          r.outcomes, r.inquiry, r.experiences, r.resources,
+          r.assessment, r.reflection
+        ].map(v => `"${String(v || '').replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `KICD_Scheme_${appState.meta.year || '2026'}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('CSV file exported!');
+    }
+
+    // =========================================================================
+    // SAVED PORTFOLIOS DRAWER & MODAL CONTROLS
+    // =========================================================================
+
+    function toggleSavedModal(show) {
+      const modal = document.getElementById('savedModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderSavedPortfoliosList();
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function getSavedPortfolios() {
+      try {
+        return JSON.parse(localStorage.getItem(PORTFOLIOS_KEY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveNamedSnapshot() {
+      const input = document.getElementById('snapshotNameInput');
+      const defaultName = `${appState.meta.grade} ${appState.meta.subject} - ${appState.meta.term} ${appState.meta.year}`;
+      const name = input.value.trim() || defaultName;
+
+      const list = getSavedPortfolios();
+      list.unshift({
+        id: Date.now(),
+        name,
+        savedAt: new Date().toLocaleString(),
+        state: JSON.parse(JSON.stringify(appState))
+      });
+
+      localStorage.setItem(PORTFOLIOS_KEY, JSON.stringify(list));
+      input.value = '';
+      renderSavedPortfoliosList();
+      showToast('Portfolio snapshot saved!');
+    }
+
+    function renderSavedPortfoliosList() {
+      const container = document.getElementById('savedListContainer');
+      const list = getSavedPortfolios();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">
+            <i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>
+            No saved portfolios yet. Click "Save Current" above to archive your work.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white transition">
+          <div>
+            <p class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</p>
+            <p class="text-xs text-slate-500">Saved: ${escapeHtml(item.savedAt)} • ${item.state.schemeRows?.length || 0} Lessons</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadPortfolioSnapshot(${item.id})" class="px-3 py-1.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition">
+              Load
+            </button>
+            <button onclick="deletePortfolioSnapshot(${item.id})" class="px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-100 rounded-lg transition">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadPortfolioSnapshot(id) {
+      const list = getSavedPortfolios();
+      const found = list.find(i => i.id === id);
+      if (!found) return;
+
+      appState = JSON.parse(JSON.stringify(found.state));
+      saveToLocalStorage();
+      loadFromLocalStorage();
+      renderStrandInputs();
+      renderSchemeTable();
+      applyKicdDurationToLessonPlan(true);
+      syncMetadataToDocuments();
+      toggleSavedModal(false);
+      showToast(`Loaded "${found.name}"!`);
+    }
+
+    function deletePortfolioSnapshot(id) {
+      const list = getSavedPortfolios().filter(i => i.id !== id);
+      localStorage.setItem(PORTFOLIOS_KEY, JSON.stringify(list));
+      renderSavedPortfoliosList();
+      showToast('Deleted saved snapshot.');
+    }
+
+    function confirmResetAll() {
+      showConfirmModal(
+        'Reset Workspace?',
+        'This will clear your current scheme of work and restore default settings. Any saved portfolios in your Portfolios drawer will remain safe.',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload();
+        }
+      );
+    }
+
+    // =========================================================================
+    // UI HELPERS (TOAST, MODAL, HTML ESCAPE)
+    // =========================================================================
+
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMsg');
+
+      msg.textContent = message;
+      if (type === 'warning') {
+        icon.className = 'fa-solid fa-circle-exclamation text-amber-400 text-base';
+      } else {
+        icon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+      }
+
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function showConfirmModal(title, body, onConfirm) {
+      const modal = document.getElementById('customModal');
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').textContent = body;
+
+      const cancelBtn = document.getElementById('modalCancelBtn');
+      const confirmBtn = document.getElementById('modalConfirmBtn');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = cleanup;
+      confirmBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
